@@ -147,7 +147,7 @@ asyncio.run(main())
 - `travel()`, `lean()` and `shift()` are refused on firmware up to 2.15, whose motion command
   has no way to express them.
 - On firmware 1.10 `colour()` is rejected, so the control window greys out its Head colour
-  button. The 2017 robots may have no head light at all.
+  button. The same robot's head changed colour once it was updated to 2.13.
 - The robot has a micro-USB port behind a panel. On firmware 1.10 it sends a live log that names
   each command the robot accepts; see [HARDWARE.md](HARDWARE.md#the-usb-port).
 - `height()` works on firmware 1.10 (tried from 15 to 36).

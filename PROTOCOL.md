@@ -348,13 +348,12 @@ sends one 58 frame every 20 ms as an immediate command.
 
 ## Head light
 
-**Firmware 1.10 rejects all four of these**, tested on a real robot. The cause is
-**unknown**, but that robot may have no head light: its ID matches the black 2017 model,
-and notes supplied by its owner (no source given) say V1 heads are unlit. Against that, app
-1.0.1 from 2017 sends 46 to firmware 1.2 and later. A normal reply on newer firmware does
-not prove there is a light; see [FIRMWARE.md](FIRMWARE.md#head-light).
+**Firmware 1.10 rejects all four of these**, tested on a real robot. That robot does have a
+colour light: after an update to 2.13, its owner saw the head change colour. App 1.0.1 from 2017
+sends 46 to firmware 1.2 and later, so why 1.10 rejects it is **unknown**. A normal reply does not
+by itself prove there is a light; see [FIRMWARE.md](FIRMWARE.md#head-light).
 
-The same robot accepts 46 and 47 after an update to 2.13. After `[46, 0, 255, 0]`, 47 returned
+On 2.13, after `[46, 0, 255, 0]`, 47 returned
 `[177, 0, 243, 0]`, so the value read back is not exactly the one sent.
 
 | ID | Payload | Reply |

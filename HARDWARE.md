@@ -64,9 +64,13 @@ status line arrives about twice a second:
 | `DIS` / `CON` | Bluetooth disconnected / connected |
 | First `Motor` | Motor supply voltage |
 | `Battery` | Battery voltage. It dips when the motors work |
-| `Power` | `G` in normal use. `L` appeared after the robot sat down by itself. `S` appeared with the motor supply at 1.9 V, once just after the power button was pressed. The exact meanings are **unknown** |
+| `Power` | `G` in normal use. `L` appeared after the robot sat down by itself. `S` is very probably **sleep**: it appeared with the motor supply at 1.9 V, after a press of the power button and after sitting idle. `F` was also seen in normal use. The others are **unknown** |
 | `Peak`, second `Motor` | Highest current so far (*inferred*), and current now |
 | `Seq` | Counts the status lines since power-on |
+
+**Sleep:** pressing the front power button leaves the robot still, with two red lights flashing. The
+code of 2.13 calls this `CM: Button Sleep`. The robot was then absent from Bluetooth scans on both
+1.10 and 2.13. With USB plugged in, the PC still sees it, but 2.13 did not answer a USB message.
 
 Other lines appear as things happen, such as `Sit.` and `BLE module: <OK+CON>`. **Commands sent
 over Bluetooth are logged too.** Accepted ones have a name, such as `GameState 1`. Ones it rejects
@@ -80,6 +84,29 @@ tried, because an unknown one might do something harmful. No sign was found that
 **Firmware 2.13** appears in Windows as a HID device, `04D8:003F`, with no serial port, on a real
 robot. 2.14 to 2.18 should do the same, from their code: see
 [FIRMWARE.md](FIRMWARE.md#usb).
+
+### The planned Raspberry Pi module
+
+Reach Robotics' own [ReachEDU Administrator Guide](https://docs.rs-online.com/4aa3/0900766b816f2582.pdf)
+(PDF dated June 2019) shows a Raspberry Pi on a black MekaMon, on page 8:
+
+![Raspberry Pi on a MekaMon](images/reachedu-guide/p08-raspberry-pi.jpg)
+
+> The upcoming custom Raspberry Pi module opens the inner workings of MekaMon up to other
+> programming languages, giving students free reign over MekaMon's functions.
+
+No sign was found that it ever went on sale. What the photo shows:
+
+![Close-up of the Raspberry Pi](images/reachedu-guide/p08-raspberry-pi-closeup.jpg)
+
+- The board looks like a Raspberry Pi Zero, in a white mount that sits around the head.
+- One USB cable is plugged into the Pi. It is in the second port from the camera connector, which on
+  a Pi Zero is the data port and not the power-only one. That suggests the Pi talked to the robot
+  over USB (*inferred*: the other end of the cable is out of the picture).
+- A small board with a lit yellow light is on the far end of the Pi's pins. Its purpose is **unknown**.
+- The head is lit blue. The black robot we tested has a colour light too, which works on 2.13.
+
+Photo: Reach Robotics. The close-up is an enlarged crop of the same photo.
 
 ## Leg
 

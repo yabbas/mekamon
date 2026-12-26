@@ -222,10 +222,9 @@ In the code I read, 2.18 never checks whether the robot *has* a head light. It w
 accept a colour either way, so a normal reply does not prove there is a light.
 
 This matters for our robot, which rejected all four head commands on 1.10 and accepts 46 and
-47 on 2.13. Its ID matches
-the black 2017 model, so it is probably a V1. Notes supplied by the owner, with no source
-given, say V1 heads have no light and V2 heads do. If so, **no firmware can add one**.
-Against that, app 1.0.1 from 2017 does send head colours.
+47 on 2.13. **Its head does have a colour light**: the owner saw it change colour on 2.13. So 1.10
+lacked the commands, not the light, although its ID matches the black 2017 model. Notes supplied
+by the owner earlier, with no source given, said V1 heads have no light; on this robot that is wrong.
 
 ## When Bluetooth disconnects
 
