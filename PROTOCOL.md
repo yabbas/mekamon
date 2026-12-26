@@ -17,7 +17,8 @@ Android phones that support only 64-bit apps.
 these worked as described: framing, 16, 7, 11, 34, 37 and the battery stream. Walking,
 body height and animations work too, using older forms described below. Three things
 differed: it rejected 57 (BluetoothVersion) and all the head light commands, and its gait
-reply (144) held only the first 8 values.
+reply (144) held only the first 8 values. Its [USB log](HARDWARE.md#the-usb-port) names the
+commands it accepts but shows 57 and 46 only as raw bytes, so 1.10 probably does not have them.
 
 The app's code shows what it sends and expects, not how the robot reacts. Points marked
 **(2.18 code)** come from the robot side instead: a decompilation of firmware 2.18.01,
@@ -165,6 +166,19 @@ distance figures. None of this has been tried on a robot.
 | 238 TriggerLinearMotion | `[238, cycles, direction, range, speed]` | Cycles at least 1; 0 forward / 1 backward; 0 full / 1 half; speed 0..1 × 255 |
 | 236 SetLegDamage | `[236, leg, hip, thigh, knee]` | Simulates battle damage (*inferred*) |
 
+**Stances on firmware 1.10**, tested on a real robot:
+
+| Sent | Reply | USB log |
+|---|---|---|
+| `[8, 0]` | 132 | `Radius of gyration = 50.0mm.` |
+| `[8, 3]` | 132 | `Kinematic mode restored.` |
+| `[8, 5]` | none | `KinematicMode 5` |
+
+Gyrate (0) was tried once, on a stand. Motor current rose from about 300 mA to 700 mA until
+`[8, 3]`, and walking forward at 20 made no clear difference to it. App 1.0.1 used Gyrate as the
+"disable robot" effect in battles, with the walking speed set to 0. It offered mimic and linear
+only on a settings screen, and neither has been tried on a robot. That app has no stances above 3.
+
 ## Gait
 
 On firmware 1.10, 14 and setting body height with 4 both work, tested on a real robot.
@@ -290,8 +304,8 @@ The app's "wave hello" coding block plays ID 77, which is missing from that tabl
 
 | ID | Payload | Reply |
 |---|---|---|
-| 58 SetLegJointAngles | `[58, (knee, thigh, hip) × 4 legs]` | `[192, ok × 4 legs]` |
-| 59 SetLegControlPoint | `[59, (x, y, z) × 4 legs]` | `[193, ok × 4 legs]` |
+| 58 SetLegJointAngles | `[58, (knee, thigh, hip) × 4 legs]` | `[192, result × 4 legs]` |
+| 59 SetLegControlPoint | `[59, (x, y, z) × 4 legs]` | `[193, result × 4 legs]` |
 | 60 SetupJointAngles | `[60, milliseconds:2]` starts stream 195 | 194 |
 | 61 SetLegCompliance | `[61, one byte per leg]` | 196 |
 
@@ -299,13 +313,22 @@ Legs always run front left, front right, back left, back right.
 
 **Switch to stance 5 first** (`[8, 5]`), and back to 3 (`[8, 3]`) afterwards. **Firmware
 1.10 has no joint-angle control**, tested on a real robot: it rejects 58, 60 and 61 with
-CommandError, and did not answer `[8, 5]` in three tries. 59 has not been tried on it. Control
+CommandError, and did not answer `[8, 5]` in three tries. Its USB log does show
+`KinematicMode 5`, but that seems only to repeat the number it was sent (*inferred*). 59 has not been tried on it. Control
 points use stance 4; their units are **unknown**.
+
+**Joint control works on firmware 2.13**, tested on a real robot on a stand: `[8, 5]` was
+acknowledged, and lowering the front left hip by 10 moved that joint by 10 and no other. Every
+192 reply was `[192, 0, 0, 0, 0]`. In the 2.18 code, 0 means every angle for that leg was in
+range. Otherwise the robot limits the angle, still moves, and adds up 1 knee, 2 thigh and 4 hip.
+The limits there are knee 107.5-205, thigh 43.75-162.5 and hip 97.5-205. That code sets no
+result for 59.
 
 Joint values are **unsigned** bytes. Standing is knee 180, thigh 125, hip 150. Zero is
 an extreme position, not neutral. Across the 121 motions shipped with the app, the
 values stay within knee 101-200, thigh 50-150 and hip 100-200. The library refuses
-anything outside those ranges, because the real mechanical limits are unknown.
+anything outside those ranges. 2.18 has limits of its own (above), but the mechanical ones are
+unknown.
 
 Compliance 0 is normal and 255 fully limp (*inferred*: the app sends 255 for all legs
 when it goes to the background in the animation editor). A standing robot will drop.
@@ -330,6 +353,9 @@ sends one 58 frame every 20 ms as an immediate command.
 and notes supplied by its owner (no source given) say V1 heads are unlit. Against that, app
 1.0.1 from 2017 sends 46 to firmware 1.2 and later. A normal reply on newer firmware does
 not prove there is a light; see [FIRMWARE.md](FIRMWARE.md#head-light).
+
+The same robot accepts 46 and 47 after an update to 2.13. After `[46, 0, 255, 0]`, 47 returned
+`[177, 0, 243, 0]`, so the value read back is not exactly the one sent.
 
 | ID | Payload | Reply |
 |---|---|---|
@@ -478,10 +504,27 @@ Sectors are 4096 bytes, and the CRC is ordinary CRC-32. States: 0 unknown, 1 emp
 2 updating, 3 uploaded, 4 validated, 5 bootload. Results: 0 OK, 1 error, 2 state
 error, 3 parameter error, 4 repeat.
 
+**Tried on one real 1.10 robot**, which its owner was willing to lose: 18, 19, 21, 22, 24, 25,
+29 and 30 all work. One sector was opened, written and verified with a matching sum and CRC, then
+rejected and abandoned, and the state returned to 1 (empty).
+
+The full 2.13 image was then uploaded, as shipped, and installed. All 49 sectors were read back
+and matched, and 20, `[28, 49, 0, 0]`, 32 and `[33, 85, 170]` were each accepted. The robot
+restarted and reported version 2.13 with all four legs present. Its Bluetooth name gained a
+letter at the end, and its USB ID changed from `04D8:000A` to `04D8:003F`. This worked once, on
+one robot, and there is still no 1.10 image to go back to.
+
+Stream data must be sent as confirmed Bluetooth writes. Unconfirmed writes arrived damaged
+(`BAD CHECKSUM` in the USB log) even 40 ms apart; confirmed ones gave no errors in 43 sectors, at
+about 24 seconds each. After a power cut mid-upload, 18 gave the last good sector and the upload
+resumed from there. On 1.10 the reply to 24 has one more byte than app 1.0.1 expects:
+`[154, 0, sector, byte_sum:3, crc32:4]`. Before the test, all 56 sectors read as blank, so the
+update area held no copy of 1.10.
+
 ### What the robot does with them
 
 Read from a decompilation of the bundled 2.18.01 image. Firmware 1.10 and the bootloader
-were not available, so nothing here is confirmed for them. None of it was tried on a robot.
+were not available, so nothing in this section is confirmed for them.
 The server that once supplied 1.x firmware no longer exists. [FIRMWARE.md](FIRMWARE.md)
 covers the code in full.
 

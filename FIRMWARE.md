@@ -5,18 +5,19 @@ For the messages themselves, see [PROTOCOL.md](PROTOCOL.md).
 
 ## How far to trust this
 
-- **This describes 2.18.01, not your robot's firmware.** The robot we tested runs 1.10. No
-  copy of 1.10 was found, so nothing here is confirmed for it.
+- **This describes 2.18.01, not your robot's firmware.** The robot we tested ran 1.10, and
+  now runs 2.13. No copy of 1.10 was found, so nothing here is confirmed for it.
 - None of this code was run. It was read from Ghidra's output, which can be wrong.
 - The image has no function names. Text in `quotes` comes from the firmware; every other
   description is my reading. *Inferred* marks the weaker ones.
 
-**Advice: do not update the robot's firmware.** See [Updating](#updating).
+**Advice: do not update a robot you cannot afford to lose.** It worked on the one we tried, but
+there is no way back. See [Updating](#updating).
 
 Contents: [images](#firmware-images) · [hardware](#hardware-seen-in-the-code) ·
 [startup and main loop](#startup-and-main-loop) · [commands](#command-handling) ·
 [behaviours](#behaviours) · [power](#power) · [head light](#head-light) ·
-[disconnecting](#when-bluetooth-disconnects) · [hidden commands](#commands-the-app-never-uses) ·
+[disconnecting](#when-bluetooth-disconnects) · [USB](#usb) · [hidden commands](#commands-the-app-never-uses) ·
 [updating](#updating) · [function index](#function-index) · [unknowns](#not-worked-out)
 
 ## Firmware images
@@ -125,6 +126,10 @@ variant. A second, readable form of the serial looks like `MEKA BC-012/034-DF`.
    - runs whichever timed jobs are due, from a 15-entry table at `0xA0005160`;
    - calls ten fixed routines, including the Bluetooth receiver.
 
+The log text also shows a startup sequence for the legs: `CE: All Legs Detected`, `All Legs Found
+Positions`, then `All Legs Operational`. On a real 1.10 robot, Bluetooth did not appear until all
+four legs were fitted (seen once). I found nothing in 2.18 that links the two.
+
 Time is counted at 8 ticks per millisecond (`DAT_a00002bc`). Each timed job has an on/off
 flag, next due time, period and function. One of them, at `0x9D01108C`, is the movement
 calculation (*inferred* from `SetKinInt`, which sets its period).
@@ -216,7 +221,8 @@ Details that help when using the protocol:
 In the code I read, 2.18 never checks whether the robot *has* a head light. It would
 accept a colour either way, so a normal reply does not prove there is a light.
 
-This matters for our robot, which rejects all four head commands on 1.10. Its ID matches
+This matters for our robot, which rejected all four head commands on 1.10 and accepts 46 and
+47 on 2.13. Its ID matches
 the black 2017 model, so it is probably a V1. Notes supplied by the owner, with no source
 given, say V1 heads have no light and V2 heads do. If so, **no firmware can add one**.
 Against that, app 1.0.1 from 2017 does send head colours.
@@ -232,6 +238,19 @@ that logs `CM: OnDis`. In most states it then (*inferred* from what each call se
 
 So 2.18 appears to stop by itself when the link drops. **This is untested, and 1.10 may
 not do it**, so do not rely on it.
+
+## USB
+
+The code describes a USB device as well as Bluetooth. On a real robot
+with 2.13, Windows showed the HID device with ID `04D8:003F`; nothing else here was tried, and
+**firmware 1.10 behaves differently**: see [HARDWARE.md](HARDWARE.md#the-usb-port).
+
+- All five images contain the same kind of descriptor: a generic HID device named "MekaMon" by
+  "Reach Robotics", with 64-byte messages in each direction. In 2.18 its USB ID is `04D8:003F`.
+- It says it is self-powered. I found no sign that USB charges the battery.
+- In 2.18, `FUN_9d039c68` passes each USB message to the same command handler as Bluetooth
+  (`FUN_9d00cb74`), and counts it under `USB Chars/Packets`.
+- Command 0xFF02 returns waiting lines from the robot's log.
 
 ## Commands the app never uses
 
@@ -272,6 +291,7 @@ The rest:
 | 243, 244, 245, 246 | `Look`, `Bob`, `Ease`, `Mixing` | Movement styling (*inferred*) |
 | 249 | `UploadOut` | **unknown** |
 | 253 | `IRDqMsg` | Clears queued infrared messages (*inferred*) |
+| 0xFF02 | | Returns waiting log lines |
 | 0xFF04 | | Turns the log on or off |
 | 0xFF06, 0xFF07 | | Ask for, then read, the Bluetooth name |
 | 0xFF0A | | Processor ID |
@@ -289,7 +309,9 @@ storage slots. In the code, `FUN_9d017148` handles every step.
   app for that.
 - I found nothing in 2.18 that goes back to an older version by itself.
 
-With no 1.10 image to return to, a failed or unsuitable update could not be undone.
+One robot was updated from 1.10 to 2.13 over Bluetooth, with its legs left on 1.10. It restarted
+and walks on a stand; see [PROTOCOL.md](PROTOCOL.md#firmware-update-group-never-send). With no
+1.10 image to return to, a failed or unsuitable update could not be undone.
 
 ## Function index
 
@@ -342,4 +364,4 @@ In `decompiled/firmware/`:
 - The bootloader, and the programs in the legs.
 - The walking mathematics, and the real mechanical limits of the joints.
 - What sets the internal state that lets Transform through.
-- 242, 249, 0xFF02, 0xFF03, 0xFF05, 0xFF08, 0xFF0B and 0xFF0D.
+- 242, 249, 0xFF03, 0xFF05, 0xFF08, 0xFF0B and 0xFF0D.

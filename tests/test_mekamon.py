@@ -150,7 +150,8 @@ class Replies(unittest.TestCase):
              p.LegVersions(2, True, p.Version(3, 4), p.Version(5, 6))),
             ([173, 2, 0, 0, 1, 1, 0, 0, 0, 5], p.Statistic(None, True, 2, 257, 5)),
             ([175, 3, 1, 8, 0, 0, 0, 4, 0, 0, 0, 5], p.Statistic(3, True, 8, 4, 5)),
-            ([192, 1, 1, 0, 1], p.LegsAccepted(True, True, False, True)),
+            ([192, 0, 0, 0, 0], p.LegsAccepted(True, True, True, True)),  # seen on 2.13
+            ([192, 0, 0, 4, 0], p.LegsAccepted(True, True, False, True)),
             ([195] + [180, 125, 150] * 4, p.JointAngles(*STANDING)),
             ([198, 1, 2, 0, 0, 5, 0, 5, 0, 5],
              p.InfraredPacket(1, (2, 0), (0, 5), (0, 5), (0, 5))),
@@ -395,7 +396,7 @@ class Robot(unittest.IsolatedAsyncioTestCase):
 
     async def test_tricks_restore_height_and_stay_gentle(self):
         gait = [[144, 45, 100, 83, 56, 71, 90, 2, 40]]
-        for name in tricks.TRICKS:
+        for name in ("greet", "dance", "pushups"):
             with self.subTest(name), mock.patch.object(tricks, "BEAT", 0.01):
                 async with MekaMon("x", layout=p.Layout.LEGACY) as robot:
                     robot._client.override[14] = gait
@@ -419,6 +420,31 @@ class Robot(unittest.IsolatedAsyncioTestCase):
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
             self.assertEqual(robot._client.sent[-1], p.body_height(36))
+
+    async def test_gyrate_always_returns_to_normal_walking(self):
+        for name, beat, cancel in (("finished", 0.01, False), ("stopped", 10, True)):
+            with self.subTest(name), mock.patch.object(tricks, "BEAT", beat):
+                async with MekaMon("x", layout=p.Layout.LEGACY) as robot:
+                    robot._client.override[14] = [[144, 45, 100, 83, 56, 71, 90, 2, 40]]
+                    robot._client.sent.clear()
+                    task = asyncio.create_task(tricks.perform(robot, "gyrate"))
+                    if cancel:
+                        while bytes([8, 0]) not in robot._client.sent:
+                            await asyncio.sleep(0.01)
+                        task.cancel()
+                    await asyncio.wait([task], timeout=2)
+                    self.assertEqual((task.done(), task.cancelled()), (True, cancel))
+                    sent = list(robot._client.sent)
+                self.assertEqual([s for s in sent if s[0] == 8], [bytes([8, 0]), bytes([8, 3])])
+                self.assertFalse([s for s in sent if s[0] == 6 and any(s[1:])])
+
+    async def test_gyrate_refused_still_restores_walking(self):
+        async with MekaMon("x", layout=p.Layout.LEGACY) as robot:
+            robot._client.override[14] = [[144, 45, 100, 83, 56, 71, 90, 2, 40]]
+            robot._client.override[8] = lambda s: [[129, 8]] if s[1] == 0 else [[132]]
+            with self.assertRaises(CommandRejected):
+                await tricks.perform(robot, "gyrate")
+            self.assertIn(bytes([8, 3]), robot._client.sent)
 
     async def test_layout_follows_the_firmware(self):
         for version, layout, stop in (((1, 10), p.Layout.LEGACY, [6, 0, 0, 0]),

@@ -40,9 +40,46 @@ Board numbers: body 80-MEKAMON-4-01, leg 80-MEKAMON-4-02, power 80-MEKAMON-4-14 
 
 ICSP is Microchip's programming connection. A Microchip programmer that supports the PIC32MX
 might **read** the body's program through it, which would recover the 1.10 firmware we have not
-found. It fails if read protection is on. Whether it is on is **unknown**, and so is the pin
+found. No way to read it over Bluetooth or USB is known: 1.10 rejects command 202, which prints
+flash sectors in 2.18. ICSP fails if read protection is on. Whether it is on is **unknown**, and so is the pin
 order: trace it first. Use the programmer's read function only. **Never erase or program**: that
 would destroy the only copy.
+
+### The USB port
+
+The power board has a micro-USB socket (J1, photo 5-1), hidden behind a panel on the finished
+robot. What it does depends on the firmware.
+
+**Firmware 1.10**, tested on a real robot on 26 December 2026: Windows shows a serial port with
+USB ID `04D8:000A`, named "Mekamon". It needs no special driver. The robot sends plain text, with
+nothing sent to it first. USB and Bluetooth work at the same time.
+
+At power-on it sends one line with the serial number, ending `RESET (Power-On)`. After that, a
+status line arrives about twice a second:
+
+    DIS Motor: 5.7V, Battery: 10.8V, Power: G Peak: 1376mA Motor: 0mA Seq: 189
+
+| Field | Meaning |
+|---|---|
+| `DIS` / `CON` | Bluetooth disconnected / connected |
+| First `Motor` | Motor supply voltage |
+| `Battery` | Battery voltage. It dips when the motors work |
+| `Power` | `G` in normal use. `L` appeared after the robot sat down by itself. `S` appeared with the motor supply at 1.9 V, once just after the power button was pressed. The exact meanings are **unknown** |
+| `Peak`, second `Motor` | Highest current so far (*inferred*), and current now |
+| `Seq` | Counts the status lines since power-on |
+
+Other lines appear as things happen, such as `Sit.` and `BLE module: <OK+CON>`. **Commands sent
+over Bluetooth are logged too.** Accepted ones have a name, such as `GameState 1`. Ones it rejects
+appear only as raw bytes, such as `Bluetooth: <2e 00 ff 00>`.
+
+**The robot reads what is sent to the port**, but no command for it is known. Seven characters were
+sent: an empty line, `?`, and a framed firmware version request (`02 0B 0E 00`). None got a reply.
+Robot statistic 4 ("serial characters") then went from 0 to 7. Letters and digits have not been
+tried, because an unknown one might do something harmful. No sign was found that the port charges the battery.
+
+**Firmware 2.13** appears in Windows as a HID device, `04D8:003F`, with no serial port, on a real
+robot. 2.14 to 2.18 should do the same, from their code: see
+[FIRMWARE.md](FIRMWARE.md#usb).
 
 ## Leg
 

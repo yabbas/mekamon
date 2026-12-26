@@ -10,7 +10,10 @@ The protocol was recovered by decompiling the app and is described in
 
 These have worked on a real robot (firmware 1.10): connecting, reading information,
 driving in every direction, changing body height, the three tricks (greet, dance, push-ups)
-and the bow animation. **Everything else has been tested only against a simulated robot**,
+and the bow animation. Gyrate mode has run once, with the robot on a stand. That robot was then
+updated to 2.13, where reading information, walking forward, moving one joint and setting the
+head colour have each been tried once, also on a stand.
+**Everything else has been tested only against a simulated robot**,
 so take it slowly.
 
 ## First run
@@ -21,7 +24,8 @@ so take it slowly.
     python -m mekamon probe
     python -m mekamon drive
 
-1. Turn the robot on. Make sure no phone is connected to it.
+1. Fit all four legs and turn the robot on. Make sure no phone is connected to it. The robot
+   we tested did not appear over Bluetooth with its legs off.
 2. `scan` should list it, marked `*`.
 3. `info` reads the firmware, serial number, battery and gait. If it gets answers, the
    link works. Like every command that connects, it also puts the robot in its Play
@@ -45,6 +49,13 @@ controllers are seen.
 | A / X / Y | Greet / push-ups / dance |
 | D-pad up and down | Body height, 15 to 60 |
 
+### Gyrate
+
+The **Gyrate** button runs a mode built into the robot for 4 seconds, then returns to normal
+walking. The robot's log calls it "Radius of gyration = 50.0mm", so the body probably circles on
+the spot. STOP ends it early. It has not been tried with the robot standing on the floor, so
+start on a stand or leave clear space. There is no controller button for it.
+
 ### Walking style
 
 These sliders change how all four legs walk: stance angle and distance, walking speed, step
@@ -66,12 +77,13 @@ and **Finish and stand** returns them to standing. Walking, tricks and animation
 until then.
 
 **This does not work on firmware 1.10**: a real robot rejected the joint command. The window
-says so if the robot refuses. On newer firmware it has been tried only on a simulated robot.
+says so if the robot refuses. On firmware 2.13 a real robot accepted joint control and
+moved one hip as asked; the window itself has been tried only on a simulated robot.
 
 ## Other commands
 
     python -m mekamon move --forward 40 --seconds 2
-    python -m mekamon trick greet                 # or dance, pushups
+    python -m mekamon trick greet                 # or dance, pushups, gyrate
     python -m mekamon animations                  # list them
     python -m mekamon animate "push ups"
     python -m mekamon animate "silly fall" --rough  # falls, flips and jumps need this
@@ -136,6 +148,8 @@ asyncio.run(main())
   has no way to express them.
 - On firmware 1.10 `colour()` is rejected, so the control window greys out its Head colour
   button. The 2017 robots may have no head light at all.
+- The robot has a micro-USB port behind a panel. On firmware 1.10 it sends a live log that names
+  each command the robot accepts; see [HARDWARE.md](HARDWARE.md#the-usb-port).
 - `height()` works on firmware 1.10 (tried from 15 to 36).
 - Built-in animations work on firmware 1.10; only the bow has been tried there. The
   robot does not answer the request for joint control, so leg control,
@@ -150,8 +164,9 @@ asyncio.run(main())
   `request()` does: it retries, then raises `NoReply` or `CommandRejected`.
 - Joint values outside the range the app's own motions use are refused.
 - Firmware-update commands are always refused, because a mistake there could ruin the
-  robot for good. Do not update it another way either: no copy of firmware 1.10 was found,
-  and the server that supplied it is gone, so there would be no way back.
+  robot for good. One robot was updated from 1.10 to 2.13 with a separate script and still works,
+  but no copy of firmware 1.10 was found, and the server that supplied it is gone, so there is
+  no way back.
 
 ## Tests
 

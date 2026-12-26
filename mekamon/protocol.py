@@ -548,7 +548,11 @@ class JointAngles:
 
 @dataclass(frozen=True)
 class LegsAccepted:
-    """Reply to a joint-angle or control-point command: one flag per leg."""
+    """Reply to a joint-angle command: True if every angle for that leg was in range.
+
+    The robot sends 0 for that. Otherwise it limits the angle, still moves, and sends
+    1 knee + 2 thigh + 4 hip (2.18 code). For control points (193) this is a guess.
+    """
     front_left: bool
     front_right: bool
     back_left: bool
@@ -674,8 +678,8 @@ _DECODERS = {
     184: (2, lambda d: Flag(bool(d[1]))),
     190: (2, lambda d: Flag(bool(d[1]))),
     191: (2, lambda d: Number(d[1])),
-    192: (5, lambda d: LegsAccepted(*(bool(b) for b in d[1:5]))),
-    193: (5, lambda d: LegsAccepted(*(bool(b) for b in d[1:5]))),
+    192: (5, lambda d: LegsAccepted(*(b == 0 for b in d[1:5]))),
+    193: (5, lambda d: LegsAccepted(*(b == 0 for b in d[1:5]))),
     195: (13, _legs_angles),
     198: (10, lambda d: InfraredPacket(d[1], *((d[i], d[i + 1]) for i in (2, 4, 6, 8)))),
     199: (3, lambda d: Event(EVENT_KINDS.get(d[1], f"unknown {d[1]}"), d[2])),

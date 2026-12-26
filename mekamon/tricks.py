@@ -1,5 +1,5 @@
-"""Homemade moves built only from driving and body height, so they work on firmware
-1.10, which rejects the app's built-in animations."""
+"""Moves for firmware 1.10. Most are homemade from driving and body height;
+gyrate is a mode built into the robot."""
 
 from __future__ import annotations
 
@@ -45,7 +45,17 @@ async def _pushups(robot: MekaMon, normal: int) -> None:
         await _dip(robot, normal)
 
 
-TRICKS = {"greet": _greet, "dance": _dance, "pushups": _pushups}
+async def _gyrate(robot: MekaMon, _normal: int) -> None:
+    """The robot's own Gyrate mode; walking resumes only once KINEMATIC is restored."""
+    try:
+        await robot.request(p.stance(p.Stance.GYRATE))
+        await asyncio.sleep(BEAT * 10)
+    finally:
+        if robot.connected:
+            await robot.request(p.stance(p.Stance.KINEMATIC))
+
+
+TRICKS = {"greet": _greet, "dance": _dance, "pushups": _pushups, "gyrate": _gyrate}
 
 
 async def perform(robot: MekaMon, name: str) -> None:
