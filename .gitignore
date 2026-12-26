@@ -1,0 +1,12 @@
+# Third-party app files and local backups: kept in a separate private repo
+/apks/
+/ipas/
+/decompiled/
+/tools/
+/backup/
+/private/
+/mekamon/old Backup/
+/.git-private/
+
+__pycache__/
+*.pyc
