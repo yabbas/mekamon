@@ -70,7 +70,7 @@ status line arrives about twice a second:
 
 **Sleep:** pressing the front power button leaves the robot still, with two red lights flashing. The
 code of 2.13 calls this `CM: Button Sleep`. The robot was then absent from Bluetooth scans on both
-1.10 and 2.13. With USB plugged in, the PC still sees it, but 2.13 did not answer a USB message.
+1.10 and 2.13. With USB plugged in, the PC still sees it.
 
 Other lines appear as things happen, such as `Sit.` and `BLE module: <OK+CON>`. **Commands sent
 over Bluetooth are logged too.** Accepted ones have a name, such as `GameState 1`. Ones it rejects
@@ -82,7 +82,8 @@ Robot statistic 4 ("serial characters") then went from 0 to 7. Letters and digit
 tried, because an unknown one might do something harmful. No sign was found that the port charges the battery.
 
 **Firmware 2.13** appears in Windows as a HID device, `04D8:003F`, with no serial port, on a real
-robot. 2.14 to 2.18 should do the same, from their code: see
+robot. It takes one USB message, ignores it, and accepts no more. 2.14 to 2.18 should also appear as
+HID, but only 2.18.01 has code to act on USB messages: see
 [FIRMWARE.md](FIRMWARE.md#usb).
 
 ### The planned Raspberry Pi module
@@ -102,7 +103,8 @@ No sign was found that it ever went on sale. What the photo shows:
 - The board looks like a Raspberry Pi Zero, in a white mount that sits around the head.
 - One USB cable is plugged into the Pi. It is in the second port from the camera connector, which on
   a Pi Zero is the data port and not the power-only one. That suggests the Pi talked to the robot
-  over USB (*inferred*: the other end of the cable is out of the picture).
+  over USB (*inferred*: the other end of the cable is out of the picture). Of the firmware we have,
+  only 2.18.01 could do that.
 - A small board with a lit yellow light is on the far end of the Pi's pins. Its purpose is **unknown**.
 - The head is lit blue. The black robot we tested has a colour light too, which works on 2.13.
 

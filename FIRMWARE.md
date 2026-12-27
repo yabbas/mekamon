@@ -250,6 +250,12 @@ with 2.13, Windows showed the HID device with ID `04D8:003F`; nothing else here 
 - In 2.18, `FUN_9d039c68` passes each USB message to the same command handler as Bluetooth
   (`FUN_9d00cb74`), and counts it under `USB Chars/Packets`.
 - Command 0xFF02 returns waiting lines from the robot's log.
+- **Only 2.18.01 accepts commands over USB.** In 2.13 the USB routine (`FUN_9d02f4e8` in that image)
+  asks for one 64-byte message when the port is connected, then never reads it or asks for another. A
+  real 2.13 robot did just that: it took one message without replying, and refused the next. In 2.14,
+  2.15 and 2.17 I found no USB route to the command handler either.
+- In 2.18 a USB message appears to be the bare command, padded to 64 bytes, with no framing or
+  checksum. This is untested.
 
 ## Commands the app never uses
 
