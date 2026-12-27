@@ -20,6 +20,9 @@ differed: it rejected 57 (BluetoothVersion) and all the head light commands, and
 reply (144) held only the first 8 values. Its [USB log](HARDWARE.md#the-usb-port) names the
 commands it accepts but shows 57 and 46 only as raw bytes, so 1.10 probably does not have them.
 
+The same robot was later updated to 2.13. There 57, 46 and 47, joint control (8, 58), the joint
+angle stream (60) and walking forward all worked.
+
 The app's code shows what it sends and expects, not how the robot reacts. Points marked
 **(2.18 code)** come from the robot side instead: a decompilation of firmware 2.18.01,
 described in [FIRMWARE.md](FIRMWARE.md). They may not hold for 1.10.
@@ -135,7 +138,8 @@ real robots with it. **Firmware 1.10 uses that older form**, tested on a real ro
 `[6, 0, 40, 0]` walked forward, `[6, 0, 0, 0]` stopped it, and `[6, 3, 0, 40, 0]`
 turned it clockwise instead of stepping sideways. Driving in every direction with this
 form also worked. The code of 2.13, 2.14 and 2.15 reads the older form too, and 2.17 and
-2.18 read the mode form. 2.16 was not found. Only 1.10 was tested on a robot. The library
+2.18 read the mode form. 2.16 was not found. On a robot, 1.10 was tested in every direction, and 2.13 only
+walking forward, which the older form did correctly. The library
 chooses by version; `python -m mekamon probe` checks.
 
 **Dead reckoning** walks a distance or turns an angle. The app's sequence:
@@ -516,7 +520,12 @@ one robot, and there is still no 1.10 image to go back to.
 Stream data must be sent as confirmed Bluetooth writes. Unconfirmed writes arrived damaged
 (`BAD CHECKSUM` in the USB log) even 40 ms apart; confirmed ones gave no errors in 43 sectors, at
 about 24 seconds each. After a power cut mid-upload, 18 gave the last good sector and the upload
-resumed from there. On 1.10 the reply to 24 has one more byte than app 1.0.1 expects:
+resumed from there.
+
+A robot running 2.13 accepts the same upload messages: 31 of the 54 sectors of 2.18.01 were stored
+and verified with no errors before its battery ran out. Installing from 2.13 has not been tried.
+
+On 1.10 the reply to 24 has one more byte than app 1.0.1 expects:
 `[154, 0, sector, byte_sum:3, crc32:4]`. Before the test, all 56 sectors read as blank, so the
 update area held no copy of 1.10.
 
@@ -630,7 +639,7 @@ Named in the app but with no use found: 9 AnimationComponent, 136 StreamInfrared
 
 ## What is still unknown
 
-1. Whether the tested robot's head has a light at all.
+1. Why firmware 1.10 rejects the head light commands, when that robot's head has a light.
 2. What firmware 1.10 does if the link drops while it is walking. 2.18 appears to stop;
    see [FIRMWARE.md](FIRMWARE.md#when-bluetooth-disconnects).
 3. The real mechanical joint limits.

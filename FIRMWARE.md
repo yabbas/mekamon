@@ -223,7 +223,7 @@ accept a colour either way, so a normal reply does not prove there is a light.
 
 This matters for our robot, which rejected all four head commands on 1.10 and accepts 46 and
 47 on 2.13. **Its head does have a colour light**: the owner saw it change colour on 2.13. So 1.10
-lacked the commands, not the light, although its ID matches the black 2017 model. Notes supplied
+rejected the commands even though the light was there, and its ID matches the black 2017 model. Notes supplied
 by the owner earlier, with no source given, said V1 heads have no light; on this robot that is wrong.
 
 ## When Bluetooth disconnects
@@ -241,7 +241,7 @@ not do it**, so do not rely on it.
 ## USB
 
 The code describes a USB device as well as Bluetooth. On a real robot
-with 2.13, Windows showed the HID device with ID `04D8:003F`; nothing else here was tried, and
+with 2.13, Windows showed the HID device with ID `04D8:003F`. USB on 2.18 has not been tried, and
 **firmware 1.10 behaves differently**: see [HARDWARE.md](HARDWARE.md#the-usb-port).
 
 - All five images contain the same kind of descriptor: a generic HID device named "MekaMon" by
@@ -317,6 +317,14 @@ storage slots. In the code, `FUN_9d017148` handles every step.
 One robot was updated from 1.10 to 2.13 over Bluetooth, with its legs left on 1.10. It restarted
 and walks on a stand; see [PROTOCOL.md](PROTOCOL.md#firmware-update-group-never-send). With no
 1.10 image to return to, a failed or unsuitable update could not be undone.
+
+Lessons from doing it:
+
+- Upload first, read every sector back, and install only if all of them match.
+- An upload can stop and resume. The stored sectors survived a power cut.
+- **Charge the battery first.** An upload takes 20 minutes or more. A later one, of 2.18.01, was
+  stopped after 31 of 54 sectors because the battery ran out. Nothing had been installed, so the
+  robot still runs 2.13. Losing power during an install could leave it unable to start.
 
 ## Function index
 

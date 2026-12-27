@@ -6,7 +6,8 @@ Needs Python 3.10+ and a Bluetooth adapter.
 The protocol was recovered by decompiling the app and is described in
 [PROTOCOL.md](PROTOCOL.md). The robot's own firmware is described in
 [FIRMWARE.md](FIRMWARE.md). [LEGS.md](LEGS.md) covers reusing the legs on their own, and
-[HARDWARE.md](HARDWARE.md) has photos of the boards.
+[HARDWARE.md](HARDWARE.md) has photos of the boards, the USB port, and
+[how to build a new battery pack](HARDWARE.md#battery-and-building-a-new-pack).
 
 These have worked on a real robot (firmware 1.10): connecting, reading information,
 driving in every direction, changing body height, the three tricks (greet, dance, push-ups)
@@ -149,7 +150,10 @@ asyncio.run(main())
 - On firmware 1.10 `colour()` is rejected, so the control window greys out its Head colour
   button. The same robot's head changed colour once it was updated to 2.13.
 - The robot has a micro-USB port behind a panel. On firmware 1.10 it sends a live log that names
-  each command the robot accepts; see [HARDWARE.md](HARDWARE.md#the-usb-port).
+  each command the robot accepts; see [HARDWARE.md](HARDWARE.md#the-usb-port). On 2.13 it does
+  nothing useful. The code of 2.18.01 accepts commands over USB, but that is untested.
+- The front power button puts the robot to sleep. It then disappears from Bluetooth until woken.
+- Stop using the robot when the battery falls to about 10 V. Below that ours ran out within minutes.
 - `height()` works on firmware 1.10 (tried from 15 to 36).
 - Built-in animations work on firmware 1.10; only the bow has been tried there. The
   robot does not answer the request for joint control, so leg control,

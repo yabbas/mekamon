@@ -1,4 +1,8 @@
-# MekaMon hardware photos
+# MekaMon hardware
+
+Contents: [what the photos show](#what-the-photos-show) ·
+[battery and new packs](#battery-and-building-a-new-pack) · [USB port](#the-usb-port) ·
+[Raspberry Pi module](#the-planned-raspberry-pi-module) · [leg photos](#leg)
 
 Photos of an opened MekaMon Berserker, from the public FCC filing
 [2ALOYAA](https://fccid.io/2ALOYAA/Internal-Photos/Internal-Photos-3479816) (dated July 2017).
@@ -43,7 +47,57 @@ might **read** the body's program through it, which would recover the 1.10 firmw
 found. No way to read it over Bluetooth or USB is known: 1.10 rejects command 202, which prints
 flash sectors in 2.18. ICSP fails if read protection is on. Whether it is on is **unknown**, and so is the pin
 order: trace it first. Use the programmer's read function only. **Never erase or program**: that
-would destroy the only copy.
+would destroy that robot's copy. It has to be a robot that still runs 1.10: the one we tested has
+since been updated to 2.13.
+
+### Battery, and building a new pack
+
+The original battery is marked 11.1 V, 1200 mAh, with a 12.6 V charge limit. That is three
+lithium-ion cells in series (3S).
+
+What we measured on one robot:
+
+| | |
+|---|---|
+| Highest current logged on 1.10 | about 9 A (`Peak: 9111mA`) |
+| Standing still | usually 0.1 to 0.6 A |
+| Firmware treats as critical | below 9.0 V (2.18 code) |
+| Homemade 3S pack running out | 9.6 V to 5.9 V within about 13 minutes |
+
+**Near the end the voltage falls very quickly.** Stop at about 10 V, and never start a firmware
+install on a low battery. It was not tested whether USB charges the battery, and no sign of it was
+found.
+
+**Suggested parts. This pack has not been built or tested yet.**
+
+| Part | What to look for |
+|---|---|
+| 3 identical new cells | Brand-name 18650 lithium-ion rated 10 A or more, such as Samsung 25R or Molicel P26A. Buy them together, with tabs welded on |
+| Protection board (BMS) | 3S, 12.6 V, lithium-ion, 20-25 A, **balance** version |
+| USB-C charger module | IP2326 chip, set to **3S / 12.6 V**. Gives up to about 15 W, so a 2500 mAh pack takes roughly 3 hours |
+| Fuse | 15 A, in the `P+` wire |
+
+Wiring:
+
+1. Cells in series to `B-`, `B1`, `B2` and `B+` on the BMS, following its own diagram.
+2. Robot to `P-` and `P+`, through the fuse.
+3. Charger output to the same `P-` and `P+`.
+
+Safety:
+
+- Before connecting the charger to the pack, check with a multimeter that it gives 12.6 V and not
+  8.4 V.
+- Do not solder directly to cells: the heat damages them. Have tabs spot-welded.
+- Take the pack out of the robot to charge it, and stay nearby.
+- Do not charge a pack that has been run down to about 6 V, even if it seems to recover. Recycle it.
+- Check the label, not just the size. Cells marked `ER` are not rechargeable and can catch fire if
+  charged. LiFePO4 cells (3.2 V) need a different charger and BMS, and three give too little voltage.
+- A BMS is a last resort, not a fuel gauge. Many cut off only at 2.3 to 3.0 V per cell.
+- TP4056 boards charge one cell only. A plain USB-C "trigger" board does not control charging.
+
+Sources disagree on whether the IP2326 balances three cells, which is why the BMS should be a balance
+version: [module notes](https://done.land/components/power/powersupplies/battery/chargers/charge/powermanagementics/ip2326/),
+[LaskaKit charger](https://laskakit.cz/en/la123029), [a 3S 25 A BMS](https://robu.in/?p=43646).
 
 ### The USB port
 
